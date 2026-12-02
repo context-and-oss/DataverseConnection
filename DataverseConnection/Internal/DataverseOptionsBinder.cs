@@ -12,14 +12,16 @@ namespace DataverseConnection.Internal
     {
         internal const string DataverseUrlKey = "DataverseUrl";
         internal const string LegacyDataverseUrlKey = "DATAVERSE_URL";
+        internal const string DataverseTenantIdKey = "DataverseTenantId";
         internal const string DataverseCredentialTypeKey = "DataverseCredentialType";
         internal const string DataverseTokenBrokerSocketKey = "DataverseTokenBrokerSocket";
         internal const string LegacyDataverseCredentialTypeKey = "DATAVERSE_CREDENTIAL_TYPE";
 
         /// <summary>
-        /// Reads the flat keys <c>DataverseUrl</c>, <c>DataverseTokenBrokerSocket</c> and
-        /// <c>DataverseCredentialType</c>, and applies them to <paramref name="options"/>.
-        /// The URL and credential type also support their legacy uppercase forms.
+        /// Reads the flat keys <c>DataverseUrl</c>, <c>DataverseTenantId</c>,
+        /// <c>DataverseTokenBrokerSocket</c> and <c>DataverseCredentialType</c>, and applies them
+        /// to <paramref name="options"/>. The URL and credential type also support
+        /// their legacy uppercase forms.
         /// </summary>
         public static void Bind(DataverseOptions options, IConfiguration configuration)
         {
@@ -31,6 +33,13 @@ namespace DataverseConnection.Internal
                 var url = GetDataverseUrl(configuration);
                 if (!string.IsNullOrWhiteSpace(url))
                     options.DataverseUrl = url;
+            }
+
+            if (string.IsNullOrWhiteSpace(options.TenantId))
+            {
+                var tenantId = configuration[DataverseTenantIdKey];
+                if (!string.IsNullOrWhiteSpace(tenantId))
+                    options.TenantId = tenantId.Trim();
             }
 
             if (string.IsNullOrWhiteSpace(options.TokenBrokerSocket))

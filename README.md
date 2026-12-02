@@ -336,6 +336,7 @@ The library reads these flat PascalCase keys (from `appsettings.json`, environme
 | Key | Required | Values |
 | --- | --- | --- |
 | `DataverseUrl` (or legacy `DATAVERSE_URL`) | Yes (unless set on `DataverseOptions.DataverseUrl`) | The environment URL, e.g. `https://yourorg.crm4.dynamics.com`. |
+| `DataverseTenantId` | No | Target Microsoft Entra tenant ID for browser, device-code, or Azure CLI authentication. Omit to retain the credential's default tenant behavior. |
 | `DataverseCredentialType` (or legacy `DATAVERSE_CREDENTIAL_TYPE`) | No (defaults to `browser`) | `browser`, `devicecode`, `azcli`, or `broker` (case-insensitive). |
 | `DataverseTokenBrokerSocket` | Required for `broker` (unless set on `DataverseOptions.TokenBrokerSocket`) | Absolute Unix-domain socket path, e.g. `/run/task-runtime/dataverse.sock`. |
 
@@ -356,6 +357,38 @@ The credential-type strings map to the [opinionated credential types](#selecting
 | `broker` | `BrokerTokenCredential` (`DataverseCredentialType.Broker`) |
 
 An unrecognized `DataverseCredentialType` (or legacy `DATAVERSE_CREDENTIAL_TYPE`) throws at startup, listing the valid values.
+
+### Selecting a target tenant
+
+If your account has access to multiple tenants (for example, as a guest), specify the
+Dataverse environment's tenant ID rather than letting authentication use your home tenant:
+
+```json
+{
+  "DataverseUrl": "https://yourorg.crm4.dynamics.com",
+  "DataverseCredentialType": "browser",
+  "DataverseTenantId": "00000000-0000-0000-0000-000000000000"
+}
+```
+
+You can also set the `DataverseTenantId` environment variable or configure it in code:
+
+```csharp
+services.AddDataverseWithOrganizationServices(options =>
+{
+    options.TenantId = "00000000-0000-0000-0000-000000000000";
+});
+```
+
+`TenantId` applies to the built-in browser, device-code, and Azure CLI credentials. A
+non-empty value overrides `TenantId` in supplied credential-specific options; their
+other settings are preserved. Without it, existing credential-specific tenant settings
+and default behavior remain unchanged. Persistent browser/device-code logins are
+isolated by environment, credential type, and target tenant. The target tenant is also
+retained when persistent storage is unavailable and authentication falls back to a
+non-persistent credential.
+An explicit `TokenCredential` takes precedence and must be configured by the caller;
+broker authentication remains controlled by the broker and does not use this setting.
 
 ### Overriding the defaults
 

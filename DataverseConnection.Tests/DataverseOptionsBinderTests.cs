@@ -29,6 +29,50 @@ public class DataverseOptionsBinderTests
         Assert.Equal("https://org.crm4.dynamics.com", options.DataverseUrl);
     }
 
+    [Fact]
+    public void Bind_ReadsAndTrimsTenantId()
+    {
+        var options = new DataverseOptions();
+
+        DataverseOptionsBinder.Bind(options, Config(("DataverseTenantId", "  target-tenant  ")));
+
+        Assert.Equal("target-tenant", options.TenantId);
+    }
+
+    [Fact]
+    public void Bind_DoesNotReadUnderscoredTenantIdKey()
+    {
+        var options = new DataverseOptions();
+
+        DataverseOptionsBinder.Bind(options, Config(("DATAVERSE_TENANT_ID", "target-tenant")));
+
+        Assert.Null(options.TenantId);
+    }
+
+    [Fact]
+    public void Bind_DoesNotOverwriteExplicitTenantId()
+    {
+        var options = new DataverseOptions { TenantId = "explicit-tenant" };
+
+        DataverseOptionsBinder.Bind(options, Config(("DataverseTenantId", "configured-tenant")));
+
+        Assert.Equal("explicit-tenant", options.TenantId);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Bind_LeavesTenantUnset_WhenNotConfigured(string? tenantId)
+    {
+        var options = new DataverseOptions();
+        var configuration = tenantId is null ? Config() : Config(("DataverseTenantId", tenantId));
+
+        DataverseOptionsBinder.Bind(options, configuration);
+
+        Assert.Null(options.TenantId);
+    }
+
     [Theory]
     [InlineData("DataverseCredentialType", "azcli", DataverseCredentialType.AzureCliCredential)]
     [InlineData("DataverseCredentialType", "devicecode", DataverseCredentialType.DeviceCodeCredential)]
