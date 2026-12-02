@@ -32,12 +32,13 @@ namespace DataverseConnection.Internal
         /// <summary>
         /// Creates an <see cref="InteractiveBrowserCredential"/> with persistent token caching.
         /// </summary>
-        public static TokenCredential CreateInteractiveBrowser(string dataverseUrl)
+        public static TokenCredential CreateInteractiveBrowser(string dataverseUrl, string? tenantId = null)
         {
-            var key = CreatePersistenceKey("interactive-browser", dataverseUrl);
+            var key = CreatePersistenceKey("interactive-browser", dataverseUrl, tenantId);
             var record = TryLoadRecord(key);
             var credential = new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
             {
+                TenantId = tenantId,
                 TokenCachePersistenceOptions = CreateTokenCachePersistenceOptions(key),
                 AuthenticationRecord = record,
             });
@@ -47,18 +48,19 @@ namespace DataverseConnection.Internal
                 record is not null,
                 (ctx, ct) => credential.AuthenticateAsync(ctx, ct),
                 key,
-                () => new InteractiveBrowserCredential());
+                () => new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions { TenantId = tenantId }));
         }
 
         /// <summary>
         /// Creates a <see cref="DeviceCodeCredential"/> with persistent token caching.
         /// </summary>
-        public static TokenCredential CreateDeviceCode(string dataverseUrl)
+        public static TokenCredential CreateDeviceCode(string dataverseUrl, string? tenantId = null)
         {
-            var key = CreatePersistenceKey("device-code", dataverseUrl);
+            var key = CreatePersistenceKey("device-code", dataverseUrl, tenantId);
             var record = TryLoadRecord(key);
             var credential = new DeviceCodeCredential(new DeviceCodeCredentialOptions
             {
+                TenantId = tenantId,
                 TokenCachePersistenceOptions = CreateTokenCachePersistenceOptions(key),
                 AuthenticationRecord = record,
             });
@@ -68,17 +70,22 @@ namespace DataverseConnection.Internal
                 record is not null,
                 (ctx, ct) => credential.AuthenticateAsync(ctx, ct),
                 key,
-                () => new DeviceCodeCredential());
+                () => new DeviceCodeCredential(new DeviceCodeCredentialOptions { TenantId = tenantId }));
         }
 
-        internal static string CreatePersistenceKey(string credentialType, string dataverseUrl)
+        internal static string CreatePersistenceKey(string credentialType, string dataverseUrl, string? tenantId = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(credentialType);
             ArgumentException.ThrowIfNullOrWhiteSpace(dataverseUrl);
 
             var uri = new Uri(dataverseUrl, UriKind.Absolute);
             var environment = uri.GetLeftPart(UriPartial.Authority).ToLowerInvariant();
-            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(environment))).ToLowerInvariant();
+            // Preserve existing cache keys when no tenant is specified. A targeted login must
+            // never reuse a home-tenant (or another tenant's) authentication record.
+            var identity = string.IsNullOrWhiteSpace(tenantId)
+                ? environment
+                : $"{environment}\n{tenantId.Trim().ToLowerInvariant()}";
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity))).ToLowerInvariant();
             return $"{credentialType}-{hash}";
         }
 
