@@ -40,6 +40,14 @@ namespace DataverseConnection
         public string DataverseUrl { get; set; } = string.Empty;
 
         /// <summary>
+        /// Optional target Microsoft Entra tenant ID for built-in Azure Identity credentials.
+        /// When set, overrides the tenant in credential-specific options. When omitted, the
+        /// credential's default tenant behavior is unchanged. Not applied to an explicitly
+        /// supplied <see cref="TokenCredential"/> or broker authentication.
+        /// </summary>
+        public string? TenantId { get; set; }
+
+        /// <summary>
         /// The Azure credential type to use when <see cref="TokenCredential"/> is not set.
         /// The default is <see cref="DataverseCredentialType.InteractiveBrowserCredential"/>.
         /// </summary>
